@@ -1,12 +1,16 @@
 # The pristine Pharo image, taken from the ba-st runtime image so it is exactly
 # the one ba-st's own CI runs.
-FROM ghcr.io/ba-st/pharo:v13.1.2 AS pharo-image
+FROM ghcr.io/ba-st/pharo:v14.0.1 AS pharo-image
 
 # The UI-capable VM, from the pharo-spur64 build rather than
 # pharo-spur64-headless. It still runs headless when handed --headless
 # explicitly, which is what the pharo wrapper does, so one VM serves both.
+#
+# It is the release and commit the runtime image above is built on, so code runs
+# here on the VM ba-st's CI uses. Update both together: source/Dockerfile in
+# ba-st/docker-pharo-runtime names the version.
 FROM debian:13-slim AS pharo-vm
-ARG PHARO_VM_URL=https://files.pharo.org/vm/pharo-spur64/Linux-x86_64/stable12.zip
+ARG PHARO_VM_URL=https://files.pharo.org/vm/pharo-spur64/Linux-x86_64/PharoVM-v10.3.13%2B0.b3d41c1-Linux-x86_64-stockReplacement-bin.zip
 RUN apt-get update \
   && apt-get install --yes --no-install-recommends \
     ca-certificates \
@@ -77,11 +81,12 @@ WORKDIR /home/node
 # initializeCommand in devcontainer.json creates it on the host, as the user.
 RUN mkdir --parents /home/node/iceberg
 
-# Turn the sharing on in the pristine image, so every working image copied from
-# it starts out sharing. It is a class variable, so saving the image keeps it,
-# and create-pharo-image.sh stays a plain copy.
+# Turn the sharing on in the pristine image, and keep headless loads from
+# waiting for a dialog nobody can answer. Every working image copied from it
+# starts out like that, and create-pharo-image.sh stays a plain copy.
+COPY pharo/prepare-image.st /tmp/prepare-image.st
 RUN /opt/pharo/vm/pharo --headless /opt/pharo/pristine/Pharo.image \
-  eval --save "IceLibgitRepository shareRepositoriesBetweenImages: true"
+  st --save --quit /tmp/prepare-image.st
 
 # Install markdownlint-cli for linting docs
 RUN npm install --global markdownlint-cli@0.49.1

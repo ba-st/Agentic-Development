@@ -53,17 +53,21 @@ full guide to the Pharo side; what follows is what an agent must not miss.
 | --- | --- |
 | `pharo eval "<expression>"` | Evaluates an expression headless and prints the result |
 | `pharo test <package pattern> ...` | Runs the tests in the matching packages |
-| `pharo metacello install <url> <baseline> --groups=<groups>` | Loads a project |
-| `pharo st <file>.st` | Loads and runs a Smalltalk script file |
+| `pharo metacello install <url> <project> --groups <groups>` | Loads a project, named without `BaselineOf` |
+| `pharo st --quit <file>.st` | Loads and runs a Smalltalk script file |
 | `pharo-ui` | Opens the image in the Pharo IDE, for the human, on their X server |
 | `create-pharo-image.sh [--force]` | Creates the working image; `--force` replaces it |
 
-Every argument after `pharo` goes to the Pharo command line, so
-`pharo --list` shows the available handlers and `pharo <handler> --help` their
-options.
+Every argument after `pharo` goes to the Pharo command line, so `pharo --help`
+shows the available commands and `pharo <command> --help` their options.
 
 Things that are easy to get wrong:
 
+- **The command line changed in Pharo 14.** `metacello install` takes `Buoy`, not
+  `BaselineOfBuoy`, and `--groups Development`, not `--groups=Development`. `st`
+  keeps running after the script unless given `--quit`. A working image from
+  before the container moved to Pharo 14 still takes the old forms: check with
+  `pharo --version`.
 - **Test patterns are regular expressions.** `pharo test "Buoy-.*"` runs every
   Buoy package; `pharo test "Buoy-*"` runs none and still exits successfully.
   Check the count in `Running tests in N Packages` before reporting a pass.
@@ -118,7 +122,7 @@ being edited is also the one every image resolves the project to.
 
     ```bash
     pharo metacello install tonel:///home/node/iceberg/ba-st/Buoy/source \
-      BaselineOfBuoy --groups=Development
+      Buoy --groups Development
     ```
 
 4. Run the project's tests with `pharo test --fail-on-failure "Buoy-.*"`,
@@ -133,8 +137,8 @@ being edited is also the one every image resolves the project to.
 
 **Dependents move shared clones.** Loading a project with `github://` checks out
 the version its baseline asks for in every dependency's clone. Loading
-Hyperspace, which wants `github://ba-st/Buoy:v8`, switches `repos/ba-st/Buoy`
-from whatever branch it was on to `v8`, silently. To test a dependent against a
+Hyperspace, which wants `github://ba-st/Buoy:v9`, switches `repos/ba-st/Buoy`
+from whatever branch it was on to `v9`, silently. To test a dependent against a
 change in progress, load the changed project from `tonel://` first, `lock` it,
 and load the dependent with `onLock: [ :ex :loaded :incoming | ex honor ]`, as
 the [how-to](docs/how-to/develop-in-the-pharo-image.md#load-projects-that-depend-on-it)

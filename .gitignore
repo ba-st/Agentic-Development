@@ -6,8 +6,8 @@
 .devcontainer/devcontainer-lock.json
 
 # Working Pharo image, created by .devcontainer/scripts/create-pharo-image.sh
-pharo/
-repos/
+/pharo/
+/repos/
 
 # Working documents: the feature plan, and upstream issues waiting to be filed
 /PLAN.md
