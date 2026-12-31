@@ -57,10 +57,11 @@ COPY --from=pharo-image --chown=node:node /opt/pharo/Pharo* \
   /opt/pharo/pharo.version /opt/pharo/pristine/
 
 COPY scripts/check-repositories.sh scripts/create-pharo-image.sh \
-  scripts/pharo scripts/pharo-ui /usr/local/bin/
+  scripts/gh-ba-st scripts/pharo scripts/pharo-ui /usr/local/bin/
 RUN chmod a+x \
   /usr/local/bin/check-repositories.sh \
   /usr/local/bin/create-pharo-image.sh \
+  /usr/local/bin/gh-ba-st \
   /usr/local/bin/pharo \
   /usr/local/bin/pharo-ui
 

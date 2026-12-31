@@ -193,6 +193,10 @@ passes.
 - `gh` is authenticated through `GH_TOKEN` when the user has set it. If a `gh`
   command fails with an authentication error, report it; do not ask for the
   token.
+- `GH_TOKEN` covers the `ba-st` organization. For `ba-st-dependencies` and
+  `ba-st-actions`, run `gh-ba-st <organization> <gh arguments>`, which runs `gh`
+  with that organization's token:
+  `gh-ba-st ba-st-dependencies pr list --repo ba-st-dependencies/NeoJSON`.
 - `PLAN.md` and `ISSUES.md` are gitignored working documents (see
   [the feature workflow](CONTRIBUTING.md#feature-workflow)). Keep them up to
   date as work proceeds, and never commit them. Problems found in someone else's
@@ -201,9 +205,9 @@ passes.
 
 ## Secrets
 
-The container holds secrets: `GH_TOKEN`, and whatever the user adds to
-`.devcontainer/.env`. Anything a command prints ends up in the conversation
-transcript, so:
+The container holds secrets: `GH_TOKEN`, the tokens `gh-ba-st` uses, and
+whatever else the user adds to `.devcontainer/.env`. Anything a command prints
+ends up in the conversation transcript, so:
 
 - Never read, print, copy or edit a `.env` file. To see which variables one
   defines, list the names only:
@@ -212,7 +216,8 @@ transcript, so:
   `/proc/*/environ`), or expand a variable whose name suggests a secret
   (`$GH_TOKEN`, `$*_API_KEY`, `$*_PASSWORD`).
 - Never read the environment from Pharo (`OSEnvironment`).
-- Tools that need a secret already find it: `gh` reads `GH_TOKEN` by itself.
+- Tools that need a secret already find it: `gh` reads `GH_TOKEN` by itself,
+  and `gh-ba-st` picks the token for the organization it is given.
 
 The deny rules in `.claude/settings.json` and the
 `.claude/hooks/block-secret-output.sh` hook enforce these rules for Claude Code.
