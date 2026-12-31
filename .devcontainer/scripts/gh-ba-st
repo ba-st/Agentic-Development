@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+#
+# Run the GitHub CLI with the token for one of the ba-st organizations. A
+# fine-grained token covers a single organization, and gh only reads GH_TOKEN,
+# so this picks the right token without the caller ever expanding it:
+#
+#     gh-ba-st ba-st-dependencies pr list --repo ba-st-dependencies/NeoJSON
+
+set -euo pipefail
+
+usage() {
+  cat <<'USAGE'
+Usage: gh-ba-st <organization> <gh arguments>...
+
+Organizations, and the variable in .devcontainer/.env holding each token:
+  ba-st               GH_TOKEN
+  ba-st-dependencies  GH_TOKEN_BA_ST_DEPS
+  ba-st-actions       GH_TOKEN_BA_ST_ACTIONS
+USAGE
+}
+
+main() {
+  if [[ ${1:-} == --help || ${1:-} == -h ]]; then
+    usage
+    return 0
+  fi
+
+  if (( $# < 2 )); then
+    usage >&2
+    return 2
+  fi
+
+  local organization=$1
+  shift
+
+  local variable
+  case $organization in
+    ba-st) variable=GH_TOKEN ;;
+    ba-st-dependencies) variable=GH_TOKEN_BA_ST_DEPS ;;
+    ba-st-actions) variable=GH_TOKEN_BA_ST_ACTIONS ;;
+    *)
+      printf 'Unknown organization: %s\n\n' "$organization" >&2
+      usage >&2
+      return 2
+      ;;
+  esac
+
+  # `gh auth token` and `gh auth status --show-token` print the token.
+  if [[ $1 == auth ]]; then
+    printf 'gh-ba-st does not run gh auth, which can print the token.\n' >&2
+    return 2
+  fi
+
+  # Without this gh would quietly fall back to another login.
+  local token=${!variable:-}
+  if [[ -z $token ]]; then
+    printf '%s is not set. Set it in .devcontainer/.env and recreate the container.\n' \
+      "$variable" >&2
+    return 1
+  fi
+
+  # gh gets the chosen token only.
+  unset GH_TOKEN_BA_ST_DEPS GH_TOKEN_BA_ST_ACTIONS
+  export GH_TOKEN=$token
+  exec gh "$@"
+}
+
+main "$@"

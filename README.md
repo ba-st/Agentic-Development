@@ -49,8 +49,8 @@ terminal, the Pharo IDE, or a coding agent:
 
 2. Edit `.devcontainer/.env`. Every setting is optional, and the example
    explains each one: the folder of other projects to mount read-only at
-   `/reference`, the timezone, the X display for the IDE, and a GitHub token for
-   `gh`.
+   `/reference`, the timezone, the X display for the IDE, and the GitHub tokens
+   for `gh`, one per organization.
 3. Open the folder in your editor and reopen it in the container. The first
    build creates the working Pharo image in `pharo/`.
 4. Run `claude` in the container's terminal and log in. The login is kept in a

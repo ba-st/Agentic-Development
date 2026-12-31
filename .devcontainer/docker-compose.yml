@@ -34,6 +34,10 @@ services:
       # Authenticates gh. Set GH_TOKEN in .devcontainer/.env; left empty, gh
       # treats it as unset and falls back to `gh auth login`.
       GH_TOKEN: ${GH_TOKEN:-}
+      # Tokens for the ba-st-dependencies and ba-st-actions organizations. gh
+      # does not read these by itself; gh-ba-st picks the one to use.
+      GH_TOKEN_BA_ST_DEPS: ${GH_TOKEN_BA_ST_DEPS:-}
+      GH_TOKEN_BA_ST_ACTIONS: ${GH_TOKEN_BA_ST_ACTIONS:-}
     # Keep the container running so the devcontainer can attach to it
     command: sleep infinity
 
