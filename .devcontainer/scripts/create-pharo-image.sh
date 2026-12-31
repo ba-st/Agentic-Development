@@ -30,6 +30,28 @@ when that variable is set.
 USAGE
 }
 
+# A working image survives rebuilds, so it can be from an older Pharo than the
+# one the container now ships, whose command line is the one documented.
+warn_if_outdated() {
+  local image_dir=$1
+  local working pristine
+
+  # An image that did not come from here may have no pharo.version.
+  [[ -f "$image_dir/pharo.version" ]] || return 0
+  working=$(<"$image_dir/pharo.version")
+  pristine=$(<"$PRISTINE_DIR/pharo.version")
+  [[ $working != "$pristine" ]] || return 0
+
+  cat >&2 <<WARNING
+
+  WARNING: The working image is Pharo ${working%0}, and this container ships
+  Pharo ${pristine%0}. To move to it, commit whatever is only in the image, and run
+
+      create-pharo-image.sh --force
+
+WARNING
+}
+
 main() {
   local force=false
 
@@ -60,17 +82,19 @@ main() {
   if [[ -f "$image_dir/Pharo.image" ]]; then
     if [[ $force == false ]]; then
       printf 'A working image is already in %s; leaving it alone.\n' "$image_dir"
+      warn_if_outdated "$image_dir"
       return 0
     fi
     printf 'Discarding the working image in %s.\n' "$image_dir"
-    rm --force "$image_dir/Pharo.image" "$image_dir/Pharo.changes"
+    rm --force "$image_dir/Pharo.image" "$image_dir/Pharo.changes" \
+      "$image_dir"/Pharo*.sources
   fi
 
   mkdir --parents "$image_dir"
   cp --archive "$PRISTINE_DIR/." "$image_dir/"
   chmod u+w "$image_dir/Pharo.image" "$image_dir/Pharo.changes"
 
-  # pharo.version holds the image family, "130". The sources file name carries
+  # pharo.version holds the image family, "140". The sources file name carries
   # the version and the build it was cut from, which is the useful thing.
   printf 'Created a working %s image in %s.\n' \
     "$(basename "$PRISTINE_DIR"/Pharo*.sources .sources)" "$image_dir"

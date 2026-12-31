@@ -4,7 +4,7 @@ A development environment for working on the
 [Buenos Aires Smalltalk](https://github.com/ba-st) projects alongside a coding
 agent.
 
-[![Pharo 13](https://img.shields.io/badge/Pharo-13-informational)](https://pharo.org)
+[![Pharo 14](https://img.shields.io/badge/Pharo-14-informational)](https://pharo.org)
 
 Quick links
 
@@ -18,7 +18,7 @@ Quick links
 A devcontainer with everything needed to work on a ba-st project from the
 terminal, the Pharo IDE, or a coding agent:
 
-- A Pharo 13 image, taken from the same runtime image ba-st's CI uses, and a
+- A Pharo 14 image, taken from the same runtime image ba-st's CI uses, and a
   VM that runs it both headless and with the IDE
 - Iceberg clones shared between every image, so a project and its dependencies
   are cloned once, into a directory you can browse from the host
@@ -62,7 +62,7 @@ clones, and load it into the image:
 ```bash
 git clone git@github.com:ba-st/Buoy.git repos/ba-st/Buoy
 pharo metacello install tonel:///home/node/iceberg/ba-st/Buoy/source \
-  BaselineOfBuoy --groups=Development
+  Buoy --groups Development
 pharo test "Buoy-.*"
 ```
 

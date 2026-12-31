@@ -38,13 +38,26 @@ Same image, no window:
 ```bash
 pharo eval "3 + 4"
 pharo test --junit-xml-output "Buoy-.*"
-pharo metacello install github://ba-st/Buoy:release-candidate BaselineOfBuoy
+pharo metacello install github://ba-st/Buoy:release-candidate Buoy
 ```
 
 `pharo` takes the same arguments as the `pharo` command in ba-st's runtime
 image, so anything written for CI runs here unchanged. `eval` and `test` leave
 the image unsaved unless given `--save`; `metacello install` saves it unless
-given `--no-save`.
+given `--no-save`. `pharo --help` lists the commands, and
+`pharo <command> --help` their options.
+
+The command line changed in Pharo 14, so instructions written for earlier
+versions need adapting:
+
+| Up to Pharo 13 | Pharo 14 |
+| --- | --- |
+| `metacello install <url> BaselineOfBuoy --groups=CI` | `metacello install <url> Buoy --groups CI` |
+| `pharo script.st` | `pharo st --quit script.st` |
+| `pharo --list` | `pharo --help` |
+
+`pharo st` keeps running after the script unless given `--quit`, or unless the
+script quits the image itself.
 
 The pattern `pharo test` takes is read as a **regular expression** first, and
 only as a glob if it does not parse as one. So `Buoy-.*` selects every Buoy
@@ -68,9 +81,9 @@ lets you browse them from the host. It also means they are gitignored files of
 this repository: a `git clean -xdf` here deletes every one of them, along with
 the working image.
 
-Nothing needs enabling — the pristine image is built with
-`IceLibgitRepository shareRepositoriesBetweenImages: true`, and every working
-image inherits it. To confirm where a given image is putting them:
+Nothing needs enabling — `.devcontainer/pharo/prepare-image.st` turns the
+sharing on and sets the directory in the pristine image, and every working image
+inherits both. To confirm where a given image is putting them:
 
 ```bash
 pharo eval "IceLibgitRepository repositoriesLocation fullName"
@@ -124,11 +137,11 @@ by, rather than `/workspace/repos`:
 ```bash
 # The working tree, uncommitted edits included.
 pharo metacello install tonel:///home/node/iceberg/ba-st/Buoy/source \
-  BaselineOfBuoy --groups=Development
+  Buoy --groups Development
 
 # What git has committed on the current branch.
 pharo metacello install gitlocal:///home/node/iceberg/ba-st/Buoy/source \
-  BaselineOfBuoy --groups=CI
+  Buoy --groups CI
 ```
 
 `gitlocal://` goes through Iceberg, which reads packages out of the commit: a
@@ -137,14 +150,23 @@ package that exists only on disk fails the load with
 is quietly not loaded. Use it to reproduce what CI sees; use `tonel://` while
 you are still working.
 
+On Pharo 14, `gitlocal://` also needs the clone to be on a branch. With a
+detached `HEAD`, as after checking out a tag or a commit, it fails because
+Iceberg looks for a commit named after the description of the `HEAD`. Create a
+branch there first with `git switch --create <branch>`.
+
+When a package being loaded has changes in the image, headless loads replace it
+without asking, and the IDE opens a dialog. Pharo 14 opens it headless too, and
+waits forever; `prepare-image.st` changes that in the pristine image.
+
 ### Format the code
 
 ba-st code is formatted with `BuenosAiresSmalltalkFormatter`, and code written
 by hand has to look exactly like its output, so it doesn't diverge from code
 formatted in the IDE. The formatter is in Buoy's `Buoy-Development-Tools`
 package, part of its `Tools` group, so a project loaded with
-`--groups=Development` brings it in. Loading it also makes it the image's
-default formatter, the one `RBProgramNode formatterClass` answers and the IDE's
+`--groups Development` brings it in. Loading it also makes it the image's
+default formatter, the one `OCProgramNode formatterClass` answers and the IDE's
 *Format* command uses. The pristine image doesn't have it.
 
 Many existing methods predate the formatter and are still indented with tabs.
@@ -155,7 +177,7 @@ In the IDE, format each method you touch before accepting it. From the command
 line, load the working tree, then print how the formatter lays out a method:
 
 ```bash
-pharo eval "RBProgramNode formatterClass new format: ( BaselineOfBuoy >> #baseline: ) ast"
+pharo eval "OCProgramNode formatterClass new format: ( BaselineOfBuoy >> #baseline: ) ast"
 ```
 
 The result is the method's full source, selector line included, with `CR` line
@@ -168,7 +190,7 @@ differ, and an empty array means all of them match:
 ```bash
 pharo eval "{ BaselineOfBuoy >> #baseline: . BaselineOfBuoy >> #projectClass }
   reject: [ :method |
-    ( RBProgramNode formatterClass new format: method ast ) = method sourceCode ]"
+    ( OCProgramNode formatterClass new format: method ast ) = method sourceCode ]"
 ```
 
 ### Load projects that depend on it
@@ -176,8 +198,8 @@ pharo eval "{ BaselineOfBuoy >> #baseline: . BaselineOfBuoy >> #projectClass }
 Because clones are shared, a project you are working on is also the clone every
 dependent project resolves to. Load one of them with `github://` and Metacello
 checks out the version *its* baseline asks for: loading Hyperspace, whose
-baseline wants `github://ba-st/Buoy:v8`, moves `repos/ba-st/Buoy` off your
-branch and onto `v8`, without a word.
+baseline wants `github://ba-st/Buoy:v9`, moves `repos/ba-st/Buoy` off your
+branch and onto `v9`, without a word.
 
 To load a dependent against your working tree instead, load your project first,
 lock it, and let the dependent's load honor the lock. `metacello install` has no
@@ -219,10 +241,12 @@ throw away:
 create-pharo-image.sh --force
 ```
 
-That deletes `Pharo.image` and `Pharo.changes` and copies the pristine pair back
-in. Anything saved in the image and not committed to git goes with them, so
+That deletes the image with its changes and sources files, and copies the
+pristine ones back in. Anything saved in the image and not committed to git goes with them, so
 commit first. Without `--force` the script leaves an existing image alone, which
-is why it is safe to rerun and why it runs on every rebuild.
+is why it is safe to rerun and why it runs on every rebuild. It also means a
+rebuild that brings a newer Pharo doesn't move your working image to it: the
+script warns when the versions differ, and `--force` makes the change.
 
 To leave the working image where it is and check a load in a clean one, put the
 copy somewhere else with `PHARO_IMAGE_DIR` and point `PHARO_IMAGE` at it:
@@ -230,7 +254,7 @@ copy somewhere else with `PHARO_IMAGE_DIR` and point `PHARO_IMAGE` at it:
 ```bash
 PHARO_IMAGE_DIR=/tmp/fresh create-pharo-image.sh --force
 PHARO_IMAGE=/tmp/fresh/Pharo.image pharo metacello install \
-  gitlocal:///home/node/iceberg/ba-st/Buoy/source BaselineOfBuoy --groups=CI
+  gitlocal:///home/node/iceberg/ba-st/Buoy/source Buoy --groups CI
 PHARO_IMAGE=/tmp/fresh/Pharo.image pharo test --junit-xml-output "Buoy-.*"
 ```
 
@@ -250,10 +274,9 @@ PHARO_IMAGE=/tmp/fresh/Pharo.image pharo test --junit-xml-output "Buoy-.*"
   sets `LIBGL_ALWAYS_SOFTWARE=1` for this; if you have overridden it, don't.
 - **The image runs but never opens a window, printing nothing at all** — that is
   the signature of a headless-only VM, not a display problem. Do not try to
-  confirm it with `pharo eval "Smalltalk isHeadless"`: the `pharo` wrapper passes
-  `--headless` itself, so the answer is always `true` and says nothing about the
-  VM. What to check is which VM you are running. The one this container builds,
-  in the `pharo-vm` stage of `.devcontainer/Dockerfile`, comes from the
+  confirm it with `pharo eval "Smalltalk isHeadless"`: since Pharo 14 it
+  always answers `true`, and says nothing about the VM. What to check is which VM
+  you are running. The one this container builds, in the `pharo-vm` stage of `.devcontainer/Dockerfile`, comes from the
   `pharo-spur64` build and opens windows; a `pharo-spur64-headless` build, which
   is what ba-st's runtime image ships, writes `--headless` into every image's
   arguments and cannot open one whatever it is asked for. `--interactive` will
