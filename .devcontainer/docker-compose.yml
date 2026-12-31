@@ -37,7 +37,7 @@ services:
       # Tokens for the ba-st-dependencies and ba-st-actions organizations. gh
       # does not read these by itself; gh-ba-st picks the one to use.
       GH_TOKEN_BA_ST_DEPS: ${GH_TOKEN_BA_ST_DEPS:-}
-      GS_TOKEN_BA_ST_ACTIONS: ${GS_TOKEN_BA_ST_ACTIONS:-}
+      GH_TOKEN_BA_ST_ACTIONS: ${GH_TOKEN_BA_ST_ACTIONS:-}
     # Keep the container running so the devcontainer can attach to it
     command: sleep infinity
 

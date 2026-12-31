@@ -15,7 +15,7 @@ Usage: gh-ba-st <organization> <gh arguments>...
 Organizations, and the variable in .devcontainer/.env holding each token:
   ba-st               GH_TOKEN
   ba-st-dependencies  GH_TOKEN_BA_ST_DEPS
-  ba-st-actions       GS_TOKEN_BA_ST_ACTIONS
+  ba-st-actions       GH_TOKEN_BA_ST_ACTIONS
 USAGE
 }
 
@@ -37,7 +37,7 @@ main() {
   case $organization in
     ba-st) variable=GH_TOKEN ;;
     ba-st-dependencies) variable=GH_TOKEN_BA_ST_DEPS ;;
-    ba-st-actions) variable=GS_TOKEN_BA_ST_ACTIONS ;;
+    ba-st-actions) variable=GH_TOKEN_BA_ST_ACTIONS ;;
     *)
       printf 'Unknown organization: %s\n\n' "$organization" >&2
       usage >&2
@@ -60,7 +60,7 @@ main() {
   fi
 
   # gh gets the chosen token only.
-  unset GH_TOKEN_BA_ST_DEPS GS_TOKEN_BA_ST_ACTIONS
+  unset GH_TOKEN_BA_ST_DEPS GH_TOKEN_BA_ST_ACTIONS
   export GH_TOKEN=$token
   exec gh "$@"
 }
